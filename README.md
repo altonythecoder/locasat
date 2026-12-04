@@ -341,7 +341,7 @@ Orbital state calculations depend on externally provided Two-Line Element (TLE) 
 
 ### Copyright
 
-Copyright (c) 2026 Altay Cavus. All rights reserved.
+Copyright (c) 2026 Altay ÇAVUŞ. All rights reserved.
 
 Unauthorized copying, modification, or distribution of this software is prohibited unless explicitly permitted by the copyright holder.
 
