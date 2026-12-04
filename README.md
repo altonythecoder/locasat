@@ -4,6 +4,8 @@
 
 > *A real-time 3D satellite tracking and Ground Control Station (GCS) web application powered by FastAPI, WebSockets, Skyfield, SGP4, and CesiumJS.*
 
+[![YouTube Demo](https://img.shields.io/badge/YouTube-Demo%20Video-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/Nw7Qy0h5A4c)
+
 ---
 
 ## 🎓 Project Overview
