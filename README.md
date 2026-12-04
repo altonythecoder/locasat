@@ -1,160 +1,351 @@
-# 🛰️ locaSAT: Global LEO Satellite Tracker & Ground Control Station
+# 🌌 locaSAT: Real-Time 3D Satellite Tracker & Ground Control Station
 
-![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)
-![Python](https://img.shields.io/badge/python-3.11-38bdf8.svg)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-00a393.svg)
+![locaSAT Interface](ui.png)
 
-A highly responsive, real-time 3D Space Domain Awareness (SDA) platform designed to track Low Earth Orbit (LEO) constellations. Built with a high-performance Python backend and a WebGL frontend, **locaSAT** visualizes major satellite fleets including Starlink, OneWeb, Iridium NEXT, Planet Labs, and the ISS with 60 FPS smooth interpolation using SGP4 orbital mechanics.
-
-[![Watch on YouTube](https://img.shields.io/badge/YouTube-Watch-red?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=4g_1xrvUp6k)
-
-## ✨ Key Features
-
-### 🔭 Advanced Orbital Mechanics & Tracking
-* **SGP4 Propagator:** Utilizes the `skyfield` library to calculate high-precision geocentric and topocentric satellite positions.
-* **Live TLE Fetching:** Automatically retrieves the latest Two-Line Elements (TLE) from Celestrak for highly accurate telemetry. Includes built-in fallback TLEs for uninterrupted ISS tracking.
-* **Massive Scale:** Capable of rendering over 10,000 active LEO space objects simultaneously, grouping them by operators (SpaceX, OneWeb, Iridium, etc.).
-
-### 💻 Ground Control Station (GCS) Interface
-* **3D WebGL Globe:** Powered by CesiumJS for seamless, hardware-accelerated Earth visualization.
-* **Custom Ground Stations:** View satellites relative to major observatories such as DAG (3170m) and TÜBİTAK TUG (2500m), or input manual latitude/longitude coordinates.
-* **Live GPS Integration:** Automatically locks the ground station to your current physical location via browser Geolocation API.
-* **Glassmorphism UI:** A sleek, modern command panel with a dynamic "Fleet Info Card" displaying operator details, orbital speeds (~27,000 km/h), altitudes, and communication bands.
-* **Map Layers:** Switch between Real-Time Satellite Imagery, ESRI Dark, and CartoDB Dark Matter themes.
-
-### ⚡ Real-Time Data Streaming
-* **WebSocket Architecture:** Telemetry is streamed from the FastAPI backend at 4-5 Hz. Each frame carries positions at two instants (`t0`, `t1`) and the browser interpolates by its own simulation clock, so fast-forward, rewind and pause stay smooth and accurate at any speed.
-* **Vectorized SGP4:** Whole constellations (10,000+ objects) are propagated in a single vectorized SGP4 call off the event loop.
-* **Data Validation:** Strict schema enforcement using Pydantic models for live telemetry and pass predictions (`LiveSatelliteTelemetry`, `PassPrediction`).
+> *A real-time 3D satellite tracking and Ground Control Station (GCS) web application powered by FastAPI, WebSockets, Skyfield, SGP4, and CesiumJS.*
 
 ---
 
-## 🏗️ System Architecture & Tech Stack
+## 🎓 Project Overview
 
-**Backend:**
-* **Language:** Python 3.11
-* **Framework:** FastAPI, Uvicorn
-* **Astrodynamics:** Skyfield (SGP4), NumPy
-* **Data Validation:** Pydantic
+**locaSAT** is a real-time satellite tracking and Ground Control Station (GCS) application designed to visualize, monitor, and analyze satellite orbits in an interactive 3D environment.
 
-**Frontend:**
-* **Core:** HTML5, CSS3, JavaScript (Vanilla)
-* **3D Engine:** CesiumJS (v1.115)
+The application combines high-performance orbital propagation algorithms with real-time WebSocket communication and CesiumJS-based 3D visualization. It supports both individual satellite tracking and large-scale constellation monitoring, including **Starlink, OneWeb, Iridium NEXT, Planet Labs, and space stations**.
 
-**DevOps & Deployment:**
-* Docker & Docker Compose
-* Environment variable management via `.env`
+Users can monitor satellite positions in real time, control simulation time, analyze satellite visibility from selected ground stations, and visualize orbital motion through an interactive 3D globe.
 
 ---
 
-## 🚀 Installation & Setup
+## 🚀 Key Features
+
+### 🛰️ Orbital Propagation & Satellite Catalog Management
+
+- **Vectorized SGP4 Propagation:** Utilizes `sgp4.api.SatrecArray` and Skyfield to efficiently propagate satellite orbital states and transform coordinates for visualization.
+- **Individual Satellite Tracking:** Supports tracking individual satellites using their unique NORAD Catalog ID.
+- **Constellation Monitoring:** Provides grouped tracking for major satellite constellations and orbital regimes:
+  - Starlink
+  - OneWeb
+  - Iridium NEXT
+  - Planet Labs
+  - Space Stations
+  - LEO (Low Earth Orbit)
+  - MEO (Medium Earth Orbit)
+  - GEO (Geostationary Earth Orbit)
+  - All Satellites
+- **TLE Data Management:** Retrieves Two-Line Element (TLE) data from external sources and maintains local backups.
+- **Caching & Fallback Mechanism:** Implements a local TLE cache with a 12-hour TTL, automatically removing incomplete constellation cache files during startup.
+- **Offline Fallback Support:** Uses cached orbital elements or built-in ISS TLE data when live data sources are unavailable.
+
+### 🌍 CesiumJS Ground Control Station (GCS)
+
+- **Interactive 3D Globe:** Hardware-accelerated 3D Earth visualization powered by CesiumJS.
+- **Map Imagery Layers:** Supports multiple selectable basemaps:
+  - ESRI World Imagery
+  - ESRI Dark Gray
+  - CartoDB Dark Matter
+- **Satellite Visualization:** Displays individual satellites and large constellations on an interactive 3D Earth.
+- **Ground Station Integration:** Includes predefined ground stations and observatories:
+  - DAG
+  - TÜBİTAK TUG
+  - Kandilli
+  - Ulupınar
+  - Ege
+  - Ahlatlıbel
+  - Istanbul
+  - Sakarya
+- **Custom Ground Station Coordinates:** Allows users to enter custom latitude, longitude, and altitude values.
+- **Browser Geolocation:** Supports GPS-based location detection through the browser.
+- **Topocentric Look-Angle Calculations:** Computes:
+  - Azimuth (°)
+  - Elevation (°)
+  - Slant Range (km)
+- **Ground-Based Satellite Observation:** Determines satellite visibility and relative positioning from the selected ground station.
+
+### ⏱️ Simulation Clock & Time Control
+
+- **Real-Time Mode:** Synchronizes satellite visualization with the current simulation time.
+- **Pause & Resume:** Allows users to pause and continue orbital simulations.
+- **Time Reversal:** Supports backward orbital simulation.
+- **Fast-Forward:** Allows accelerated orbital playback.
+- **Variable Simulation Speed:** Supports simulation rates ranging from **-240x to +240x**.
+- **Server Clock Synchronization:** Maintains synchronization between backend simulation time and frontend visualization.
+
+### ⚡ Real-Time WebSocket Communication
+
+- **Asynchronous Data Streaming:** Uses FastAPI WebSockets to deliver continuous orbital updates.
+- **Single Satellite Streaming:** Provides individual satellite telemetry at approximately 0.2-second intervals.
+- **Constellation Streaming:** Delivers constellation position frames at approximately 0.25-second intervals.
+- **Client-Side Interpolation:** Uses consecutive orbital frames (`t0` and `t1`) to generate smooth satellite movement.
+- **Bidirectional Communication:** Enables the frontend to send simulation control commands and ground station updates to the backend.
+
+---
+
+## 🏗️ System Architecture & Technology Stack
+
+### Backend
+
+- **Python 3.11**
+- **FastAPI** – Asynchronous web framework and API management.
+- **Uvicorn** – ASGI server.
+- **WebSockets** – Real-time bidirectional communication.
+- **Skyfield** – Astronomical and orbital coordinate transformations.
+- **SGP4** – Satellite orbital propagation.
+- **NumPy** – Numerical computation and vectorized operations.
+- **Pydantic** – Data validation and structured schemas.
+
+### Frontend
+
+- **HTML5** – Application structure.
+- **CSS3** – Interface styling and responsive layout.
+- **JavaScript** – Client-side application logic.
+- **CesiumJS v1.115** – Interactive 3D globe and satellite visualization.
+
+### Deployment & Data Management
+
+- **Docker**
+- **Docker Compose**
+- **Local TLE Cache (`tle_backup/`)**
+
+---
+
+## 💻 Installation & Usage
 
 ### Prerequisites
-* Docker & Docker Compose (Recommended)
-* Python 3.11+ (For manual setup)
-* Optional: Spacetrack account credentials for extended API access.
 
-### Method 1: Docker (Recommended)
-The easiest way to run locaSAT is using Docker.
+Before running locaSAT, make sure the following software is installed:
+
+- Docker & Docker Compose (for containerized deployment).
+- Python 3.11 or newer (for local installation).
+- Git.
+
+### Method 1: Docker Compose (Recommended)
+
+**1. Clone the repository**
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/altonythecoder/locasat-location.leosat
-cd locasat-location.leosat
+git clone https://github.com/altonythecoder/locasat-location.leosat.git
+```
 
-# 2. Build and launch the container
+**2. Navigate to the project directory**
+
+```bash
+cd locasat-location.leosat
+```
+
+**3. Build and start the application**
+
+```bash
 docker compose up --build
 ```
 
-The application will be accessible at `http://localhost:8000`.
+**4. Open the application**
 
-### Method 2: Manual Installation
+Navigate to the following address in your browser:
+
+```text
+http://localhost:8000
+```
+
+### Method 2: Local Python Setup
+
+**1. Clone the repository**
 
 ```bash
-# 1. Create a virtual environment
+git clone https://github.com/altonythecoder/locasat-location.leosat.git
+```
+
+**2. Navigate to the project directory**
+
+```bash
+cd locasat-location.leosat
+```
+
+**3. Create a virtual environment**
+
+```bash
 python -m venv .venv
-source .venv/bin/activate  # On Windows use: .venv\Scripts\activate
+```
 
-# 2. Install dependencies
-pip install --no-cache-dir -r requirements.txt
+**4. Activate the virtual environment**
 
-# 3. Start the ASGI Server
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+Linux / macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+**5. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**6. Start the FastAPI server**
+
+```bash
 uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+**7. Access the application**
+
+```text
+http://localhost:8000
 ```
 
 ---
 
-## 📡 WebSocket API Reference
+## 🔌 WebSocket API & Communication
 
-locaSAT exposes real-time endpoints for raw telemetry data.
+locaSAT uses WebSocket endpoints to provide continuous satellite telemetry and constellation position updates.
 
-### `WS /ws/orbit/{norad_id}`
+### 1. Individual Satellite Tracking
 
-Streams highly detailed telemetry for a single satellite relative to the ground station.
-Yields (`LiveSatelliteTelemetry`):
+**Endpoint:**
+
+```text
+/ws/orbit/{norad_id}
+```
+
+Streams real-time telemetry for an individual satellite relative to the currently selected ground station.
+
+**Telemetry Data:**
+
+| Parameter | Description |
+|---|---|
+| `timestamp_utc` | UTC timestamp of the orbital state |
+| `latitude` | Satellite geodetic latitude |
+| `longitude` | Satellite geodetic longitude |
+| `altitude_km` | Satellite altitude in kilometers |
+| `azimuth_deg` | Topocentric azimuth angle |
+| `elevation_deg` | Topocentric elevation angle |
+| `distance_km` | Ground station-to-satellite range |
+| Next Position | Subsequent orbital position |
+
+### 2. Constellation Tracking
+
+**Endpoint:**
+
+```text
+/ws/constellation/{group_name}
+```
+
+Streams orbital position frames for selected satellite groups and constellations.
+
+**Frame Structure:**
+
+- `t0`: Initial simulation timestamp.
+- `t1`: Subsequent simulation timestamp.
+- `sats`: Satellite position arrays.
+- `names`: Satellite names, provided in the initial frame.
+
+Each satellite position contains:
+
+```text
+[lon0, lat0, alt0_km, lon1, lat1, alt1_km]
+```
+
+If a satellite position is unavailable, its corresponding entry may be `null`.
+
+### 3. Client-to-Server Control Messages
+
+**Simulation Time and Playback Control**
 
 ```json
 {
-  "satellite_name": "ISS (ZARYA)",
-  "norad_id": 25544,
-  "timestamp_utc": "2026-07-23T10:00:00Z",
-  "latitude": 51.64,
-  "longitude": 120.5,
-  "altitude_km": 415.2,
-  "azimuth_deg": 145.2,
-  "elevation_deg": 45.1,
-  "distance_km": 520.4
+  "sim_time": "2026-07-23T10:00:00.000Z",
+  "rate": -240,
+  "paused": false
 }
 ```
 
-### `WS /ws/constellation/{group_name}`
-
-Streams compact position frames for entire constellations. Supported groups: `starlink`, `oneweb`, `iridium-NEXT`, `planet`, `stations`, `leo`, `meo`, `geo`, `all`.
-`names` is sent only in the first frame; `sats[i]` is `[lon0, lat0, alt0_km, lon1, lat1, alt1_km]` (or `null` if propagation failed) and matches `names[i]`.
+**Return to Live Simulation Mode**
 
 ```json
 {
-  "t0": "2026-07-23T10:00:00.000Z",
-  "t1": "2026-07-23T10:01:00.000Z",
-  "names": ["STARLINK-1234", "STARLINK-5678"],
-  "sats": [[-120.4532, 45.1234, 550.2, -118.9, 47.1, 550.3], null]
+  "sim_time": null
 }
 ```
 
-### Client → Server messages (both endpoints)
-
-Send JSON at any time to control the simulation clock and ground station:
+**Update Ground Station Coordinates**
 
 ```json
-{ "sim_time": "2026-07-23T10:00:00.000Z", "rate": -240, "paused": false }
-{ "sim_time": null }
-{ "station": { "lat": 39.7788, "lon": 41.2281, "alt_m": 3170 } }
+{
+  "station": {
+    "lat": 39.7788,
+    "lon": 41.2281,
+    "alt_m": 3170
+  }
+}
 ```
-
-`sim_time: null` returns to live time. The single-satellite stream also includes a `next` position (at `t1`) and azimuth/elevation/range relative to the selected station.
 
 ---
 
 ## ⚙️ Configuration
 
-You can configure the backend by creating a `.env` file in the root directory:
+locaSAT supports optional environment variables for external data access, caching, and runtime configuration.
 
-```ini
+These variables can be defined in a `.env` file or directly in the container environment.
+
+```env
 SPACETRACK_USER=your_email@example.com
 SPACETRACK_PASS=your_password
+
+TLE_CACHE_DIR=tle_backup
+
 PYTHONUNBUFFERED=1
 ```
 
-Note: The `.env` file is ignored by git for security purposes.
+**Configuration Parameters:**
+
+| Variable | Description |
+|---|---|
+| `SPACETRACK_USER` | Space-Track account email |
+| `SPACETRACK_PASS` | Space-Track account password |
+| `TLE_CACHE_DIR` | Local directory for TLE caching |
+| `PYTHONUNBUFFERED` | Enables unbuffered Python output |
 
 ---
 
-## 📜 License & Copyright
+## 📡 Supported Satellite Systems & Orbital Regimes
 
-**Copyright © 2026 Altay. All rights reserved.**
+locaSAT is designed to support both individual satellite monitoring and large-scale orbital constellation visualization.
 
-This software and its source code are proprietary. Unauthorized copying, modification, distribution, or commercial use of this file, via any medium, is strictly prohibited.
+| Category | Description |
+|---|---|
+| Starlink | SpaceX broadband satellite constellation |
+| OneWeb | Global broadband satellite constellation |
+| Iridium NEXT | Global satellite communications constellation |
+| Planet Labs | Earth observation satellite fleet |
+| Space Stations | Orbital research and crewed platforms |
+| LEO | Low Earth Orbit |
+| MEO | Medium Earth Orbit |
+| GEO | Geostationary Earth Orbit |
 
 ---
 
-*Built with 💻 and ☕ for Space Domain Awareness.*
+## ⚠️ Disclaimer & Copyright
+
+### Intended Use
+
+This project is developed for **educational, scientific research, and satellite visualization purposes**. It is not intended for operational flight dynamics, collision avoidance decisions, or safety-critical space operations.
+
+### Data Sources & Accuracy
+
+Orbital state calculations depend on externally provided Two-Line Element (TLE) datasets and the accuracy limitations of the SGP4 propagation model. Satellite position accuracy may also be affected by TLE age, external data availability, and client-server clock synchronization.
+
+### Copyright
+
+Copyright (c) 2026 Altay Cavus. All rights reserved.
+
+Unauthorized copying, modification, or distribution of this software is prohibited unless explicitly permitted by the copyright holder.
+
+---
+
+**Developed by Altay Cavus**  
+*locaSAT — Real-Time 3D Satellite Tracking & Ground Control Station*
